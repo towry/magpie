@@ -1,8 +1,8 @@
 diff --git a/docs/subsystems/claude-subscription-bridge.md b/docs/subsystems/claude-subscription-bridge.md
-index 8bf0980c3..2d1db31b8 100644
+index 912f6efb0..8ffd789ee 100644
 --- a/docs/subsystems/claude-subscription-bridge.md
 +++ b/docs/subsystems/claude-subscription-bridge.md
-@@ -828,11 +828,15 @@ the refused turn nothing, so the `-p` run is its only answer; a turn that
+@@ -973,11 +973,15 @@ the refused turn nothing, so the `-p` run is its only answer; a turn that
  would draw from extra usage would have been served, not refused. The
  prompt's fingerprint (`thirdPartyKey`: its first 2KB, the agent's own part
  before Pi's working directory) is kept on the bridge for 12 hours
@@ -38,10 +38,10 @@ index 5155d4dd3..9c9457993 100644
  // (a /usage read, a test's "hi") stops waiting for it. The helper ends
  // then on its own, saying on its stderr what Claude Code hadn't done and
 diff --git a/internal/claudetui/tui.go b/internal/claudetui/tui.go
-index e98233aee..d4e8d4196 100644
+index 856b597d0..b97cb043a 100644
 --- a/internal/claudetui/tui.go
 +++ b/internal/claudetui/tui.go
-@@ -352,12 +352,24 @@ func (s *shim) looks() (now, panel string) {
+@@ -370,12 +370,24 @@ func (s *shim) looks() (now, panel string) {
  	return now, panel
  }
  
@@ -66,7 +66,7 @@ index e98233aee..d4e8d4196 100644
  	// how long a Yes stays drawn before Enter is pressed on it
  	trustSettle = 300 * time.Millisecond
  	// how long a question only the user answers stays drawn before the
-@@ -483,6 +495,8 @@ func (s *shim) ready() error {
+@@ -501,6 +513,8 @@ func (s *shim) ready() error {
  	answered := 0
  	prompted := false
  	var yesAt, downAt, endsAt time.Time
@@ -75,7 +75,7 @@ index e98233aee..d4e8d4196 100644
  	// an onboarding screen is answered once it has stayed drawn
  	// trustSettle: a key sent as it is first drawn can be lost to its
  	// being drawn again, and nothing then draws it once more
-@@ -524,6 +538,9 @@ func (s *shim) ready() error {
+@@ -542,6 +556,9 @@ func (s *shim) ready() error {
  		// drawn since a key is nothing until the next screen is drawn
  		now, _ := s.looks()
  		nowWords := strings.Join(strings.Fields(now+" "+p), " ")
@@ -85,7 +85,7 @@ index e98233aee..d4e8d4196 100644
  		doing := "showed no prompt"
  		if optionDialog(nowWords, trustAsk, trustRow) {
  			doing = asking
-@@ -576,6 +593,36 @@ func (s *shim) ready() error {
+@@ -594,6 +611,36 @@ func (s *shim) ready() error {
  			if err := onboard("terminal", "\x1b"); err != nil {
  				return err
  			}
@@ -122,7 +122,7 @@ index e98233aee..d4e8d4196 100644
  		case (optionDialog(words, trustAsk, trustRow) || optionDialog(words, bypassAsk, bypassRow)) && answered < 3:
  			// the choice is the last one drawn after ❯, "No, exit" at
  			// first. A key sent as the question is first drawn can be lost
-@@ -646,8 +693,14 @@ func (s *shim) ready() error {
+@@ -664,8 +711,14 @@ func (s *shim) ready() error {
  		case <-s.Changed():
  		case <-time.After(200 * time.Millisecond):
  		case <-s.Exited():
@@ -325,7 +325,7 @@ index 000000000..4fb4eba34
 +	}
 +}
 diff --git a/internal/gateway/claude_subscription.go b/internal/gateway/claude_subscription.go
-index bf0b573f5..c24ff7866 100644
+index f924267db..5b413e022 100644
 --- a/internal/gateway/claude_subscription.go
 +++ b/internal/gateway/claude_subscription.go
 @@ -46,6 +46,7 @@ import (
@@ -336,7 +336,7 @@ index bf0b573f5..c24ff7866 100644
  	"os"
  	"os/exec"
  	"path"
-@@ -892,6 +893,16 @@ func claudeBinary() (claudeCLI, error) {
+@@ -945,6 +946,16 @@ func claudeBinary() (claudeCLI, error) {
  	return claudeCLI{}, errors.New("Claude Code is not installed; install it and run `claude auth login`, " + claudecode.InstallHint)
  }
  
@@ -353,15 +353,15 @@ index bf0b573f5..c24ff7866 100644
  // fetchClaudeCode is provider.FetchClaudeCode; a var so tests never
  // download Claude Code.
  var fetchClaudeCode = provider.FetchClaudeCode
-@@ -982,6 +993,7 @@ func (c claudeCLI) asRoot(env []string) []string {
+@@ -1035,6 +1046,7 @@ func (c claudeCLI) asRoot(env []string) []string {
  // one in WSL is handed (wslrun's Env).
  var claudeEnvVars = []string{"ENABLE_CLAUDEAI_MCP_SERVERS", "DISABLE_AUTO_COMPACT", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
  	"DISABLE_TELEMETRY", "DO_NOT_TRACK", "DISABLE_ERROR_REPORTING", "DISABLE_AUTOUPDATER", "ANTHROPIC_BETAS",
 +	"ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
- 	"CLAUDE_CODE_EXTRA_BODY", "CLAUDE_CODE_DISABLE_ARTIFACT", "DISABLE_PROMPT_CACHING", "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS", "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"}
+ 	"CLAUDE_CODE_EXTRA_BODY", "CLAUDE_CODE_DISABLE_ARTIFACT", "DISABLE_PROMPT_CACHING", "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS", "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT",
+ 	"CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS"}
  
- // env is env for a run in config directory configDir ("" for the account
-@@ -1093,7 +1105,11 @@ const claudeMCPPath = "/_magpie/claude-mcp/"
+@@ -1147,7 +1159,11 @@ const claudeMCPPath = "/_magpie/claude-mcp/"
  // reads its input, and the turn was answered 502 "Claude Code ended"
  // (FrierenF on Discord).
  func (b *subscriptionBridge) start(ctx context.Context, req *Request, model, configDir, owner string, from *savedSession) (*subscriptionRun, <-chan Event, error) {
@@ -374,7 +374,7 @@ index bf0b573f5..c24ff7866 100644
  	var noStart *tuiNoStart
  	if errors.As(err, &noStart) {
  		// never tried again as -p (claudeTUIErr)
-@@ -1114,7 +1130,7 @@ func (b *subscriptionBridge) start(ctx context.Context, req *Request, model, con
+@@ -1168,7 +1184,7 @@ func (b *subscriptionBridge) start(ctx context.Context, req *Request, model, con
  	if err != nil && (from != nil || req.replayed) && !errors.As(err, &full) && !errors.As(err, &missing) && !errors.As(err, &refused) && !errors.As(err, &tui) && ctx.Err() == nil {
  		log.Printf("claude: Claude Code could not go on from the conversation's saved session (%v); a new one is told the whole conversation", err)
  		req.branch, req.told = nil, true
@@ -383,7 +383,7 @@ index bf0b573f5..c24ff7866 100644
  	}
  	return run, events, err
  }
-@@ -1124,8 +1140,8 @@ func (b *subscriptionBridge) start(ctx context.Context, req *Request, model, con
+@@ -1178,8 +1194,8 @@ func (b *subscriptionBridge) start(ctx context.Context, req *Request, model, con
  // only they answer: told the caller's folder (envElsewhere), the turn is
  // answered. It was a 502, which a Claude Code client asks again and
  // again, so the turn hung (lwjef on X).
@@ -394,7 +394,7 @@ index bf0b573f5..c24ff7866 100644
  	var untrusted *tuiUntrusted
  	if !errors.As(err, &untrusted) || ctx.Err() != nil {
  		return run, events, err
-@@ -1137,7 +1153,7 @@ func (b *subscriptionBridge) startTrusted(ctx context.Context, req *Request, mod
+@@ -1191,7 +1207,7 @@ func (b *subscriptionBridge) startTrusted(ctx context.Context, req *Request, mod
  	// folder (sleepy_shibe on Discord)
  	b.untrusted.Store(untrusted.key, time.Now())
  	log.Printf("claude: Claude Code asks whether to trust %s, which its user hasn't; the run goes in magpie's own folder, told the caller's", untrusted.dir)
@@ -403,7 +403,7 @@ index bf0b573f5..c24ff7866 100644
  }
  
  // untrustedHere is whether a run in the caller's folder work goes in
-@@ -1172,7 +1188,7 @@ func (b *subscriptionBridge) untrustedHere(req *Request, binary claudeCLI, confi
+@@ -1226,7 +1242,7 @@ func (b *subscriptionBridge) untrustedHere(req *Request, binary claudeCLI, confi
  }
  
  // startRun is start's Claude Code, from the saved session from when set.
@@ -412,20 +412,20 @@ index bf0b573f5..c24ff7866 100644
  	if from != nil && from.unpasted {
  		// a branch of a claude -p run started for a message the
  		// interactive mode didn't take goes on as -p, as the run's next
-@@ -1183,7 +1199,11 @@ func (b *subscriptionBridge) startRun(ctx context.Context, req *Request, model,
- 		// -p run did and keeps its session.
- 		asUnpasted(req)
+@@ -1239,7 +1255,11 @@ func (b *subscriptionBridge) startRun(ctx context.Context, req *Request, model,
  	}
--	binary, err := claudeToRun()
-+	find := claudeToRun
-+	if extraEnv != nil {
-+		find = claudeAPIKeyBinary
-+	}
-+	binary, err := find()
+ 	binary, err := claudeCLI{path: req.newerClaude}, error(nil)
+ 	if req.newerClaude == "" {
+-		binary, err = claudeToRun()
++		find := claudeToRun
++		if extraEnv != nil {
++			find = claudeAPIKeyBinary
++		}
++		binary, err = find()
+ 	}
  	if err != nil {
  		return nil, nil, err
- 	}
-@@ -1531,6 +1551,7 @@ func (b *subscriptionBridge) startRun(ctx context.Context, req *Request, model,
+@@ -1606,6 +1626,7 @@ func (b *subscriptionBridge) startRun(ctx context.Context, req *Request, model,
  		// nor is one in the caller's folder (@ahz2ygnhjmIJ0E0 on X)
  		trustCaller(binary, configDir, work)
  	}
@@ -433,7 +433,7 @@ index bf0b573f5..c24ff7866 100644
  	cmd.Env = binary.env(binary.asRoot(env), configDir)
  	if tui {
  		cmd.Env = binary.tuiEnv(cmd.Env, configDir)
-@@ -5006,6 +5027,9 @@ func cleanClaudeEnvTTL(env []string, ttl string) []string {
+@@ -5177,6 +5198,9 @@ func cleanClaudeEnvTTL(env []string, ttl string) []string {
  	out := make([]string, 0, len(env)+3)
  	for _, e := range env {
  		k, _, _ := strings.Cut(e, "=")
@@ -443,14 +443,19 @@ index bf0b573f5..c24ff7866 100644
  		if !blocked[k] && !strings.HasPrefix(strings.ToUpper(k), "MAGPIE_") {
  			out = append(out, e)
  		}
-@@ -8915,7 +8939,114 @@ func (s *Server) serveClaudeSubscription(w http.ResponseWriter, r *http.Request,
- 		// the user lists it by (SetModelID): no wire name reaches its run
+@@ -9339,7 +9363,7 @@ func (s *Server) serveClaudeSubscription(w http.ResponseWriter, r *http.Request,
  		return s.subscription.start(ctx, req, p.OwnModelID(model), dir, owner, from)
  	}
--	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, "", magpieSearches(r.Context(), p))
-+	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, "", "", magpieSearches(r.Context(), p))
-+}
-+
+ 	r = r.WithContext(context.WithValue(r.Context(), claudeOwnModel{}, p.OwnModelID(model)))
+-	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, askedAgain{}, magpieSearches(r.Context(), p))
++	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, askedAgain{}, "", magpieSearches(r.Context(), p))
+ }
+ 
+ // claudeRunsFast reports whether a turn on the Claude account p goes in
+@@ -9364,6 +9388,113 @@ func claudeRunsFast(req *Request, p provider.Provider, model string) bool {
+ 	return true
+ }
+ 
 +// claudeAPIKeyOwner is a run owner that ownerAccount will not take as a
 +// subscription user: no NUL, so the second field is empty.
 +func claudeAPIKeyOwner(p provider.Provider) string {
@@ -555,31 +560,31 @@ index bf0b573f5..c24ff7866 100644
 +		}
 +		return s.subscription.startWith(ctx, req, wire, dir, owner, from, extra)
 +	}
-+	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, "", owner, false)
- }
- 
++	return s.serveSubscriptionAs(w, r, from, "Claude Code", model, owner, body, usage, start, askedAgain{}, owner, false)
++}
++
  // limitHeaders says on a reply what is kept of the allowance of the account
-@@ -8973,7 +9104,7 @@ var ratelimitWindows = map[string]string{
+ // a run's owner names, as Anthropic says it to Claude Code: its
+ // anthropic-ratelimit-unified-* headers, which a Claude Code signed in to
+@@ -9419,7 +9550,7 @@ var ratelimitWindows = map[string]string{
  // on them.
  func (s *Server) serveSubscription(w http.ResponseWriter, r *http.Request, from provider.Protocol, name, model, owner string, body []byte, usage *Usage,
  	start func(ctx context.Context, req *Request) (*subscriptionRun, <-chan Event, error)) (int, string) {
--	return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, "", !searching(r.Context()) && settings.Shared().SearchAll && canSearch())
-+	return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, "", "", !searching(r.Context()) && settings.Shared().SearchAll && canSearch())
+-	return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{}, !searching(r.Context()) && settings.Ref().SearchAll && canSearch())
++	return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{}, "", !searching(r.Context()) && settings.Ref().SearchAll && canSearch())
  }
  
  // bridgeRequest is the request a Claude subscription's run is told, as
-@@ -9027,8 +9158,9 @@ var afterSubscriptionStart func()
- // again as claude -p after the interactive mode's run failed with nothing
- // of the reply said (redoAsPrint): thirdPartyCode, refused as a
- // third-party app's, or unpastedCode, its message not taken there.
-+// API-key providers scope refusal decisions to their owner; subscriptions share them.
+@@ -9484,7 +9615,7 @@ type askedAgain struct {
+ // serveSubscriptionAs is serveSubscription, for a turn's first ask or one
+ // after it (askedAgain).
  func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, from provider.Protocol, name, model, owner string, body []byte, usage *Usage,
--	start func(ctx context.Context, req *Request) (*subscriptionRun, <-chan Event, error), redo string, magpieSearch bool) (int, string) {
-+	start func(ctx context.Context, req *Request) (*subscriptionRun, <-chan Event, error), redo, refusalScope string, magpieSearch bool) (int, string) {
- 	req, err := bridgeRequest(r, from, name, body)
- 	if err != nil {
- 		return writeError(w, from, 400, err.Error()), err.Error()
-@@ -9082,7 +9214,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+-	start func(ctx context.Context, req *Request) (*subscriptionRun, <-chan Event, error), again askedAgain, magpieSearch bool) (int, string) {
++	start func(ctx context.Context, req *Request) (*subscriptionRun, <-chan Event, error), again askedAgain, refusalScope string, magpieSearch bool) (int, string) {
+ 	redo := again.code
+ 	// refuse answers the client with a failure before there is a run: a
+ 	// status, or the error its stream ends with when that began in the
+@@ -9550,7 +9681,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
  	// interactive mode as a third-party app's runs as claude -p, which is
  	// served it: asked again after the refusal, or of a prompt refused
  	// within thirdPartyFor (#4503)
@@ -588,31 +593,45 @@ index bf0b573f5..c24ff7866 100644
  		req.tuiRefused = true
  		if req.clientCache != nil {
  			req.clientCache.print = true
-@@ -9419,7 +9551,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+@@ -9811,7 +9942,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+ 				s.subscription.finishCancel(checkpoint)
+ 				checkpoint = nil
+ 				log.Printf("claude: the interactive mode didn't take the words sent with tool results on %s, which it wasn't handed: told to claude -p, which the plan counts at about twice the interactive mode's, with none of its cache (%.320s)", req.Model, err)
+-				return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{unpastedCode, req.begun}, magpieSearch)
++				return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{unpastedCode, req.begun}, refusalScope, magpieSearch)
+ 			}
+ 			run, how = nil, runExpired+": "+err.Error()
+ 		}
+@@ -9963,24 +10094,24 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
  		run.ended(req, said, stop, ok)
  	})
  	if req.interactive && thirdPartyIn(msg) {
 -		s.subscription.refusedTUI(req)
 +		s.subscription.refusedTUI(req, refusalScope)
  	}
- 	if req.interactive && strings.Contains(msg, claudetui.ImageNotTaken) {
- 		s.subscription.unpasted.Store(time.Now().UnixNano())
-@@ -9427,12 +9559,12 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+ 	if req.interactive {
+ 		s.noteUnpasted(req, run, msg)
+ 	}
+ 	if code == redoAsNewer {
+ 		gone()
+-		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{newerCode, req.begun}, magpieSearch)
++		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{newerCode, req.begun}, refusalScope, magpieSearch)
+ 	}
  	if code == redoAsPrint && unpastedSaid(name, msg) {
  		gone()
- 		log.Printf("claude: the interactive mode didn't take a turn's message on %s, with nothing of the reply said: asked again as claude -p, which the plan counts at about twice the interactive mode's, with none of its cache (%.200s)", req.Model, msg)
--		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, unpastedCode, magpieSearch)
-+		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, unpastedCode, refusalScope, magpieSearch)
+ 		log.Printf("claude: the interactive mode didn't take a turn's message on %s, with nothing of the reply said: asked again as claude -p, which the plan counts at about twice the interactive mode's, with none of its cache (%.320s)", req.Model, msg)
+-		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{unpastedCode, req.begun}, magpieSearch)
++		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{unpastedCode, req.begun}, refusalScope, magpieSearch)
  	}
  	if code == redoAsPrint {
  		gone()
  		log.Printf("claude: Anthropic refused an interactive-mode turn on %s as a third-party app's, with nothing of the reply said: asked again as claude -p (#4503)", req.Model)
--		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, thirdPartyCode, magpieSearch)
-+		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, thirdPartyCode, refusalScope, magpieSearch)
+-		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{thirdPartyCode, req.begun}, magpieSearch)
++		return s.serveSubscriptionAs(w, r, from, name, model, owner, body, usage, start, askedAgain{thirdPartyCode, req.begun}, refusalScope, magpieSearch)
  	}
  	return code, msg
  }
-@@ -9646,9 +9778,9 @@ const thirdPartyFor = 12 * time.Hour
+@@ -10219,9 +10350,9 @@ const thirdPartyFor = 12 * time.Hour
  const thirdPartyKeyLen = 2048
  
  // thirdPartyKey is req's agent's system prompt's fingerprint, "" when it
@@ -625,7 +644,7 @@ index bf0b573f5..c24ff7866 100644
  	sys := strings.TrimSpace(withoutBillingHeader(req.System))
  	if sys == "" {
  		return ""
-@@ -9657,13 +9789,13 @@ func thirdPartyKey(req *Request) string {
+@@ -10230,13 +10361,13 @@ func thirdPartyKey(req *Request) string {
  		sys = sys[:thirdPartyKeyLen]
  	}
  	sum := sha256.Sum256([]byte(sys))
@@ -642,7 +661,7 @@ index bf0b573f5..c24ff7866 100644
  	if key == "" {
  		return
  	}
-@@ -9679,8 +9811,8 @@ func (b *subscriptionBridge) refusedTUI(req *Request) {
+@@ -10252,8 +10383,8 @@ func (b *subscriptionBridge) refusedTUI(req *Request) {
  
  // tuiRefused is whether Anthropic refused req's agent's prompt in the
  // interactive mode within thirdPartyFor.
@@ -654,10 +673,10 @@ index bf0b573f5..c24ff7866 100644
  		return false
  	}
 diff --git a/internal/gateway/gateway.go b/internal/gateway/gateway.go
-index c887a3579..612c4dd56 100644
+index d046d7b01..11e2dc242 100644
 --- a/internal/gateway/gateway.go
 +++ b/internal/gateway/gateway.go
-@@ -3068,7 +3068,10 @@ func (s *Server) countOn(w http.ResponseWriter, r *http.Request, p provider.Prov
+@@ -3403,7 +3403,10 @@ func (s *Server) countOn(w http.ResponseWriter, r *http.Request, p provider.Prov
  		// ZCode itself never counts, and zcode.z.ai answers count_tokens
  		// with an error every time: one more request its firewall weighs
  		p.Account.Agent == "zcode") ||
@@ -669,7 +688,7 @@ index c887a3579..612c4dd56 100644
  		req, err := parseAnthropic(body)
  		if err != nil {
  			writeError(w, provider.Anthropic, 400, err.Error())
-@@ -7936,6 +7939,13 @@ func (s *Server) attempt(w http.ResponseWriter, r *http.Request, from provider.P
+@@ -9226,6 +9229,13 @@ func (s *Server) attempt(w http.ResponseWriter, r *http.Request, from provider.P
  		}
  		return s.serveClaudeSubscription(w, r, from, p, model, body, &call.Usage)
  	}
@@ -684,10 +703,10 @@ index c887a3579..612c4dd56 100644
  	// picks, as Copilot's clients do, and the request goes to that model on
  	// the APIs it is served on, with the session's token
 diff --git a/internal/gui/providers.go b/internal/gui/providers.go
-index 6778812e4..52526be0d 100644
+index c44d561b0..0fa53f267 100644
 --- a/internal/gui/providers.go
 +++ b/internal/gui/providers.go
-@@ -2724,6 +2724,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3175,6 +3175,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  			// third-party Anthropic API (provider.Provider.AuthHeader); a
  			// save that leaves it out keeps it, one learned too
  			AuthHeader *string `json:"authHeader"`
@@ -697,7 +716,7 @@ index 6778812e4..52526be0d 100644
  			// Test, for test: models to send a request each, in place of
  			// one per endpoint
  			Test []string `json:"test"`
-@@ -2865,6 +2868,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3329,6 +3332,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  		if req.AuthHeader != nil {
  			in.AuthHeader = *req.AuthHeader
  		}
@@ -707,15 +726,15 @@ index 6778812e4..52526be0d 100644
  		var moved []agent.Move
  		var agyMoved []provider.ImportedAccount
  		var placed string // the name of the region a saved provider was moved to, its key being that place's
-@@ -2983,6 +2989,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
- 				pr.NativeCompaction = in.NativeCompaction
+@@ -3450,6 +3456,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  				pr.MagpieUserAgent = in.MagpieUserAgent
  				pr.AuthHeader = in.AuthHeader
+ 				pr.Decisions = in.Decisions
 +				pr.ClaudeCode = in.ClaudeCode
  				// and what its editor sets beside them: how requests spread
  				// over its keys, how long a conversation stays, the one
- 				// rate limited to the back, Unlisted and each key's proxy.
-@@ -3250,7 +3257,11 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+ 				// rate limited to the back, which models are listed and each key's proxy.
+@@ -3744,7 +3751,11 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  					}
  					in.ID = req.From
  				}
@@ -728,7 +747,7 @@ index 6778812e4..52526be0d 100644
  				if req.Proxy != nil {
  					in.Proxy = *req.Proxy
  				} else if old != nil {
-@@ -3526,6 +3537,27 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -4066,6 +4077,27 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  				if in.BalanceToken == "" && old != nil && !req.ClearBalanceToken {
  					in.BalanceToken = old.BalanceToken
  				}
@@ -756,7 +775,7 @@ index 6778812e4..52526be0d 100644
  				if old != nil {
  					// the other keys are kept apart, in the Accounts list
  					in.Keys = old.Keys
-@@ -3548,6 +3580,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -4088,6 +4120,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  					if req.AuthHeader == nil {
  						in.AuthHeader = old.AuthHeader
  					}
@@ -805,10 +824,10 @@ index 000000000..ba704ae64
 +	}
 +}
 diff --git a/internal/provider/provider.go b/internal/provider/provider.go
-index 68516880a..0cf4535ba 100644
+index 799e70a9e..79c86ad27 100644
 --- a/internal/provider/provider.go
 +++ b/internal/provider/provider.go
-@@ -251,6 +251,12 @@ type Provider struct {
+@@ -288,6 +288,12 @@ type Provider struct {
  	// turned Only on this device off for it (OnThisDevice).
  	SyncLocal bool `json:"syncLocal,omitempty"`
  
@@ -821,7 +840,7 @@ index 68516880a..0cf4535ba 100644
  	// MaxConcurrency is how many requests may be out at the vendor at once
  	// on each of its keys or accounts (Discord, Lemon: a Codex account is
  	// risk-controlled past five or six at once); the rest wait their turn,
-@@ -3461,6 +3467,13 @@ func (p Provider) KeptAgentName() string {
+@@ -3833,6 +3839,13 @@ func (p *Provider) KeptAgentName() string {
  	return "Claude Code"
  }
  
