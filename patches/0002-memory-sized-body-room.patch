@@ -1,8 +1,8 @@
 diff --git a/docs/subsystems/gateway-routing.md b/docs/subsystems/gateway-routing.md
-index df54987b..6c11ed32 100644
+index d88f88358..e4fb46415 100644
 --- a/docs/subsystems/gateway-routing.md
 +++ b/docs/subsystems/gateway-routing.md
-@@ -511,7 +511,12 @@ recorded as a prediction failure (`noPrediction`).
+@@ -1660,7 +1660,12 @@ the size of every buffer on the way, so it doesn't cover that;
    description (`seenBody`), Codex's auto reset (`autoReset`), plugins'
    gateway hooks (`GatewayBegin`) and JS gateway middleware, and every
    `notePhase` (slot, rpm, upstream, redact), and the body room's queue
@@ -17,10 +17,10 @@ index df54987b..6c11ed32 100644
    report below. What is left is magpie's own work
    (the catalog, parsing, planning, reading the usage log), ~8.5s at its
 diff --git a/internal/gateway/body_room.go b/internal/gateway/body_room.go
-index 6c98b78c..dbe03fa8 100644
+index 5b26c2541..f67032c58 100644
 --- a/internal/gateway/body_room.go
 +++ b/internal/gateway/body_room.go
-@@ -53,8 +53,9 @@ const bodyRoomFree = 1 << 20
+@@ -55,8 +55,9 @@ const bodyRoomFree = 1 << 20
  // (noteWait), so the answer says why.
  var bodyRoomWait = 100 * time.Second
  

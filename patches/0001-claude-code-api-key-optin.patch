@@ -1,8 +1,8 @@
 diff --git a/docs/subsystems/claude-subscription-bridge.md b/docs/subsystems/claude-subscription-bridge.md
-index 912f6efb0..8ffd789ee 100644
+index c7730ad49..017f7484f 100644
 --- a/docs/subsystems/claude-subscription-bridge.md
 +++ b/docs/subsystems/claude-subscription-bridge.md
-@@ -973,11 +973,15 @@ the refused turn nothing, so the `-p` run is its only answer; a turn that
+@@ -979,11 +979,15 @@ the refused turn nothing, so the `-p` run is its only answer; a turn that
  would draw from extra usage would have been served, not refused. The
  prompt's fingerprint (`thirdPartyKey`: its first 2KB, the agent's own part
  before Pi's working directory) is kept on the bridge for 12 hours
@@ -325,7 +325,7 @@ index 000000000..4fb4eba34
 +	}
 +}
 diff --git a/internal/gateway/claude_subscription.go b/internal/gateway/claude_subscription.go
-index f924267db..5b413e022 100644
+index be398d799..5f0f17b95 100644
 --- a/internal/gateway/claude_subscription.go
 +++ b/internal/gateway/claude_subscription.go
 @@ -46,6 +46,7 @@ import (
@@ -584,7 +584,7 @@ index f924267db..5b413e022 100644
  	redo := again.code
  	// refuse answers the client with a failure before there is a run: a
  	// status, or the error its stream ends with when that began in the
-@@ -9550,7 +9681,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+@@ -9555,7 +9686,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
  	// interactive mode as a third-party app's runs as claude -p, which is
  	// served it: asked again after the refusal, or of a prompt refused
  	// within thirdPartyFor (#4503)
@@ -593,7 +593,7 @@ index f924267db..5b413e022 100644
  		req.tuiRefused = true
  		if req.clientCache != nil {
  			req.clientCache.print = true
-@@ -9811,7 +9942,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+@@ -9822,7 +9953,7 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
  				s.subscription.finishCancel(checkpoint)
  				checkpoint = nil
  				log.Printf("claude: the interactive mode didn't take the words sent with tool results on %s, which it wasn't handed: told to claude -p, which the plan counts at about twice the interactive mode's, with none of its cache (%.320s)", req.Model, err)
@@ -602,7 +602,7 @@ index f924267db..5b413e022 100644
  			}
  			run, how = nil, runExpired+": "+err.Error()
  		}
-@@ -9963,24 +10094,24 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
+@@ -9976,24 +10107,24 @@ func (s *Server) serveSubscriptionAs(w http.ResponseWriter, r *http.Request, fro
  		run.ended(req, said, stop, ok)
  	})
  	if req.interactive && thirdPartyIn(msg) {
@@ -631,7 +631,7 @@ index f924267db..5b413e022 100644
  	}
  	return code, msg
  }
-@@ -10219,9 +10350,9 @@ const thirdPartyFor = 12 * time.Hour
+@@ -10232,9 +10363,9 @@ const thirdPartyFor = 12 * time.Hour
  const thirdPartyKeyLen = 2048
  
  // thirdPartyKey is req's agent's system prompt's fingerprint, "" when it
@@ -644,7 +644,7 @@ index f924267db..5b413e022 100644
  	sys := strings.TrimSpace(withoutBillingHeader(req.System))
  	if sys == "" {
  		return ""
-@@ -10230,13 +10361,13 @@ func thirdPartyKey(req *Request) string {
+@@ -10243,13 +10374,13 @@ func thirdPartyKey(req *Request) string {
  		sys = sys[:thirdPartyKeyLen]
  	}
  	sum := sha256.Sum256([]byte(sys))
@@ -661,7 +661,7 @@ index f924267db..5b413e022 100644
  	if key == "" {
  		return
  	}
-@@ -10252,8 +10383,8 @@ func (b *subscriptionBridge) refusedTUI(req *Request) {
+@@ -10265,8 +10396,8 @@ func (b *subscriptionBridge) refusedTUI(req *Request) {
  
  // tuiRefused is whether Anthropic refused req's agent's prompt in the
  // interactive mode within thirdPartyFor.
@@ -673,10 +673,10 @@ index f924267db..5b413e022 100644
  		return false
  	}
 diff --git a/internal/gateway/gateway.go b/internal/gateway/gateway.go
-index d046d7b01..11e2dc242 100644
+index 11541ed14..998048284 100644
 --- a/internal/gateway/gateway.go
 +++ b/internal/gateway/gateway.go
-@@ -3403,7 +3403,10 @@ func (s *Server) countOn(w http.ResponseWriter, r *http.Request, p provider.Prov
+@@ -3488,7 +3488,10 @@ func (s *Server) countOn(w http.ResponseWriter, r *http.Request, p provider.Prov
  		// ZCode itself never counts, and zcode.z.ai answers count_tokens
  		// with an error every time: one more request its firewall weighs
  		p.Account.Agent == "zcode") ||
@@ -688,7 +688,7 @@ index d046d7b01..11e2dc242 100644
  		req, err := parseAnthropic(body)
  		if err != nil {
  			writeError(w, provider.Anthropic, 400, err.Error())
-@@ -9226,6 +9229,13 @@ func (s *Server) attempt(w http.ResponseWriter, r *http.Request, from provider.P
+@@ -9448,6 +9451,13 @@ func (s *Server) attempt(w http.ResponseWriter, r *http.Request, from provider.P
  		}
  		return s.serveClaudeSubscription(w, r, from, p, model, body, &call.Usage)
  	}
@@ -703,10 +703,10 @@ index d046d7b01..11e2dc242 100644
  	// picks, as Copilot's clients do, and the request goes to that model on
  	// the APIs it is served on, with the session's token
 diff --git a/internal/gui/providers.go b/internal/gui/providers.go
-index c44d561b0..0fa53f267 100644
+index 20aa4206c..afc500744 100644
 --- a/internal/gui/providers.go
 +++ b/internal/gui/providers.go
-@@ -3175,6 +3175,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3198,6 +3198,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  			// third-party Anthropic API (provider.Provider.AuthHeader); a
  			// save that leaves it out keeps it, one learned too
  			AuthHeader *string `json:"authHeader"`
@@ -716,7 +716,7 @@ index c44d561b0..0fa53f267 100644
  			// Test, for test: models to send a request each, in place of
  			// one per endpoint
  			Test []string `json:"test"`
-@@ -3329,6 +3332,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3357,6 +3360,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  		if req.AuthHeader != nil {
  			in.AuthHeader = *req.AuthHeader
  		}
@@ -726,7 +726,7 @@ index c44d561b0..0fa53f267 100644
  		var moved []agent.Move
  		var agyMoved []provider.ImportedAccount
  		var placed string // the name of the region a saved provider was moved to, its key being that place's
-@@ -3450,6 +3456,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3478,6 +3484,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  				pr.MagpieUserAgent = in.MagpieUserAgent
  				pr.AuthHeader = in.AuthHeader
  				pr.Decisions = in.Decisions
@@ -734,7 +734,7 @@ index c44d561b0..0fa53f267 100644
  				// and what its editor sets beside them: how requests spread
  				// over its keys, how long a conversation stays, the one
  				// rate limited to the back, which models are listed and each key's proxy.
-@@ -3744,7 +3751,11 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -3789,7 +3796,11 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  					}
  					in.ID = req.From
  				}
@@ -747,7 +747,7 @@ index c44d561b0..0fa53f267 100644
  				if req.Proxy != nil {
  					in.Proxy = *req.Proxy
  				} else if old != nil {
-@@ -4066,6 +4077,27 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -4123,6 +4134,27 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  				if in.BalanceToken == "" && old != nil && !req.ClearBalanceToken {
  					in.BalanceToken = old.BalanceToken
  				}
@@ -775,7 +775,7 @@ index c44d561b0..0fa53f267 100644
  				if old != nil {
  					// the other keys are kept apart, in the Accounts list
  					in.Keys = old.Keys
-@@ -4088,6 +4120,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
+@@ -4145,6 +4177,9 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
  					if req.AuthHeader == nil {
  						in.AuthHeader = old.AuthHeader
  					}
@@ -824,7 +824,7 @@ index 000000000..ba704ae64
 +	}
 +}
 diff --git a/internal/provider/provider.go b/internal/provider/provider.go
-index 799e70a9e..79c86ad27 100644
+index 4f36c0c00..2884c6cbb 100644
 --- a/internal/provider/provider.go
 +++ b/internal/provider/provider.go
 @@ -288,6 +288,12 @@ type Provider struct {
@@ -840,7 +840,7 @@ index 799e70a9e..79c86ad27 100644
  	// MaxConcurrency is how many requests may be out at the vendor at once
  	// on each of its keys or accounts (Discord, Lemon: a Codex account is
  	// risk-controlled past five or six at once); the rest wait their turn,
-@@ -3833,6 +3839,13 @@ func (p *Provider) KeptAgentName() string {
+@@ -3858,6 +3864,13 @@ func (p *Provider) KeptAgentName() string {
  	return "Claude Code"
  }
  
